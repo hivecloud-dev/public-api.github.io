@@ -2432,6 +2432,14 @@ components:
           format: int32
       example:
         id: 99e39200-3bfb-465f-886f-85ee28e8cfda
+    CteAntecipacaoDto:
+      description: "Chave de acesso de um CT-e de antecipacao (NT CT-e 2026.002, item\
+        \ 7).\r\nCompoe o grupo ide/gPagAntecipado do CT-e de fornecimento (ide/tpPagAnt\
+        \ = 3)."
+      type: object
+      properties:
+        chaveAcesso:
+          type: string
     CteCancelarRequest:
       required:
         - motivoCancelamento
@@ -2628,6 +2636,9 @@ components:
           description: Código da classificação tributária para cálculo dos impostos
             IBS e CBS.
           type: string
+        valorTotalPrestacaoLiquido:
+          type: number
+          format: double
         frete:
           $ref: '#/components/schemas/FreteIntegracao'
         carga:
@@ -3332,11 +3343,7 @@ components:
         globalizado:
           type: boolean
         tipoDePagamentoAntecipado:
-          type: string
-          nullable: true
-          enum:
-            - ANTECIPACAO
-            - FORNECIMENTO
+          $ref: '#/components/schemas/TipoDePagamentoAntecipadoDto'
         responsavelFrete:
           $ref: '#/components/schemas/ResponsavelFrete'
         remetente:
@@ -3384,11 +3391,7 @@ components:
         dadosRejeicao:
           $ref: '#/components/schemas/DadosRejeicao'
         tipoDePagamentoAntecipado:
-          type: string
-          nullable: true
-          enum:
-            - ANTECIPACAO
-            - FORNECIMENTO
+          $ref: '#/components/schemas/TipoDePagamentoAntecipadoDto'
     DadosNfe:
       type: object
       properties:
@@ -3752,6 +3755,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DocAnterioresCreate'
+        impostoIbsCbs:
+          $ref: '#/components/schemas/ImpostoIbsCbs'
+        valorPrestacaoLiquido:
+          type: string
     Direcao:
       type: string
       enum:
@@ -3992,6 +3999,11 @@ components:
         crt:
           description: Código do regime tributário (CRT).
           $ref: '#/components/schemas/TipoCRT'
+        regimeApuracaoIbsCbs:
+          description: "Regime de apuração do IBS e da CBS (NT CT-e 2026.005). Opcional:\
+            \ ausente mantém o valor gravado,\r\nou aplica o padrão do CRT na criaç\
+            ão e quando o CRT muda."
+          $ref: '#/components/schemas/RegimeApuracaoIbsCbsDto'
         cpfCnpjContabilidade:
           description: CPF/CNPJ da contabilidade.
           type: string
@@ -4068,6 +4080,8 @@ components:
           $ref: '#/components/schemas/Certificado'
         crt:
           $ref: '#/components/schemas/TipoCRT'
+        regimeApuracaoIbsCbs:
+          $ref: '#/components/schemas/RegimeApuracaoIbsCbsDto'
         loggedUserHasAccess:
           type: boolean
         situacao:
@@ -4905,11 +4919,6 @@ components:
       properties:
         numeroContainer:
           type: string
-    CteAntecipacaoDto:
-      type: object
-      properties:
-        chaveAcesso:
-          type: string
     InfomacaoDocAnterior:
       type: object
       properties:
@@ -5737,6 +5746,10 @@ components:
           - 9c015cc6-8471-4838-8391-e17fbc5a0a75
           - 7d231cf5-5111-456b-93d0-df6401762adb
         excel: true
+    ParceiroEmissaoDto:
+      type: string
+      enum:
+        - MERCADO_LIVRE
     PathComponentBuilder:
       type: object
     PeriodoValidadeCertificado:
@@ -5832,6 +5845,8 @@ components:
           $ref: '#/components/schemas/RateioAgrupador'
         tipo:
           $ref: '#/components/schemas/RateioTipo'
+        parceiro:
+          $ref: '#/components/schemas/ParceiroEmissaoDto'
     RateioTipo:
       type: string
       enum:
@@ -5869,6 +5884,14 @@ components:
         percentualReducao:
           type: number
           format: double
+    RegimeApuracaoIbsCbsDto:
+      type: string
+      enum:
+        - SIMPLES_NACIONAL
+        - REGIME_REGULAR
+        - PENDENTE_SN_SEM_REGULAR
+        - PENDENTE_SN_EXCESSO_SEM_REGULAR
+        - PENDENTE_SN_COM_REGULAR
     RequestParam:
       type: object
       properties:
@@ -6175,6 +6198,17 @@ components:
         - PONTO_A_PONTO
         - CAPACIDADE_ENTRADA
         - CAPACIDADE_SAIDA
+    TipoDePagamentoAntecipadoDto:
+      description: "Tipo de pagamento antecipado do frete (NT CT-e 2026.002, item\
+        \ 7).\r\nTraduz para ide/tpPagAnt. Ausente (null) quando o frete nao envolve\
+        \ pagamento antecipado,\r\ncaso em que a tag nao e gerada no XML.\n  * `ANTECIPACAO`\
+        \ - CT-e de antecipacao: o pagamento foi recebido antes da prestacao. ide/tpPagAnt\
+        \ = 1.\n  * `FORNECIMENTO` - CT-e de fornecimento: a prestacao ja foi paga\
+        \ anteriormente. ide/tpPagAnt = 3.\n"
+      type: string
+      enum:
+        - ANTECIPACAO
+        - FORNECIMENTO
     TipoDocumento:
       type: string
       enum:
@@ -6464,6 +6498,8 @@ components:
         valorTotalFrete:
           type: number
           format: double
+        valorTotalPrestacaoLiquido:
+          type: string
     ValoresImpostos:
       type: object
       properties:
@@ -6480,6 +6516,8 @@ components:
           type: string
         valorAReceber:
           description: Valor a receber do tomador/cliente.
+          type: string
+        valorTotalPrestacaoLiquido:
           type: string
         cfop:
           description: CFOP do serviço.
