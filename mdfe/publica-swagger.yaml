@@ -1690,6 +1690,9 @@ components:
             $ref: '#/components/schemas/VeiculoIntegracaoDto'
         ciotList:
           type: array
+          description: "Sem CIOT informado e com o primeiro veículo de terceiro, o MDF-e\
+            \ usa o CIOT de TAC agregado cadastrado pela filial para a placa na data de\
+            \ emissão, com o documento da filial como responsável."
           items:
             $ref: '#/components/schemas/InfoCiotIntegracaoDto'
         contratantes:
