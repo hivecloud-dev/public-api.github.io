@@ -15,6 +15,7 @@ servers:
 tags:
   - name: Integra Cancelar Mdfe
   - name: Integra Consultar Mdfe
+  - name: Integra Documentos Externos Mercado Livre
   - name: Integra Emitir Mdfe
   - name: Integra Encerrar Mdfe
   - name: Integra Exportacao Mdfe
@@ -809,8 +810,250 @@ paths:
         "403":
           $ref: '#/components/responses/Forbidden'
       x-operation-name: imprimirDocumentoMdfe
+  /v1/integracoes/mercado-livre/rotas/{rotaId}/documentos-externos:
+    post:
+      tags:
+        - Integra Documentos Externos Mercado Livre
+      operationId: IntegraDocumentosExternosMercadoLivreControllerImp.receberDocumentosExternos
+      summary: Envia MDF-e e CIOT emitidos em outro sistema para uma rota do Mercado Livre
+      description: >-
+        A rota precisa já estar importada na plataforma e a empresa precisa ter a integração com o Mercado Livre ativa,
+        com a importação automática marcada. Aceita o XML do MDF-e autorizado (mdfeProc) e os XMLs dos eventos de
+        cancelamento e de encerramento (procEventoMDFe), na versão 3.00. O CIOT é lido do XML do MDF-e (infCIOT); com
+        mais de um, a rota mostra o primeiro com número. O envio é tudo ou nada: com um erro, nenhum
+        documento é gravado. Os cancelamentos são processados antes dos MDF-e do mesmo envio. O reenvio de um
+        documento já recebido não duplica. Se a rota ainda não foi importada, a resposta é 404 e a plataforma busca no
+        Mercado Livre, em segundo plano, as rotas do dia de emissão dos MDF-e enviados e do dia anterior, desde que
+        emitidos há no máximo 7 dias. O documento não fica guardado: com o código ROTA_EM_IMPORTACAO, reenvie em alguns minutos.
+      parameters:
+        - name: empresaId
+          in: header
+          required: true
+          description: >-
+            ID da empresa emitente na plataforma. Aparece no endereço da tela Detalhes da Empresa, depois de
+            /detalhes-da-empresa/, e no campo id de GET /v1/integracoes/empresas
+          schema:
+            type: string
+        - name: rotaId
+          in: path
+          required: true
+          description: >-
+            Identificador da rota no Mercado Livre, o mesmo da coluna Rota da tela de importação. Os documentos do envio
+            são conferidos com os CT-e desta rota
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnvioDocumentosExternosDto'
+            examples:
+              mdfeAutorizado:
+                summary: MDF-e autorizado
+                value:
+                  documentos:
+                    - xml: PG1kZmVQcm9jIHZlcnNhbz0iMy4wMCI+Li4uPC9tZGZlUHJvYz4=
+              cancelamentoOuEncerramento:
+                summary: Evento de cancelamento ou de encerramento
+                value:
+                  documentos:
+                    - xml: PHByb2NFdmVudG9NREZlIHZlcnNhbz0iMy4wMCI+Li4uPC9wcm9jRXZlbnRvTURGZT4=
+      responses:
+        "200":
+          description: Todos os documentos já tinham sido recebidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoDocumentosExternosDto'
+              example:
+                documentos:
+                  - posicao: 0
+                    chave: "26260707067114000106580010000001231000000010"
+                    tipo: MDFE_AUTORIZADO
+                    mdfeId: 5f0c1f5e-3f5c-4c39-9c53-0f3b7a1d2e4f
+                    jaRecebido: true
+                avisos: []
+        "201":
+          description: Documentos gravados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultadoDocumentosExternosDto'
+              example:
+                documentos:
+                  - posicao: 0
+                    chave: "26260707067114000106580010000001231000000010"
+                    tipo: MDFE_AUTORIZADO
+                    mdfeId: 5f0c1f5e-3f5c-4c39-9c53-0f3b7a1d2e4f
+                    jaRecebido: false
+                avisos:
+                  - codigo: CTE_DA_ROTA_FORA_DO_MANIFESTO
+                    mensagem: "CT-e da rota fora do MDF-e (1): 35260707067114000106570010000000021000000022"
+                    chave: "26260707067114000106580010000001231000000010"
+                    chavesCte:
+                      - "35260707067114000106570010000000021000000022"
+        "400":
+          description: Corpo da requisição fora do contrato
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          description: Rota não importada na empresa (ROTA_EM_IMPORTACAO ou ROTA_NAO_IMPORTADA)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentosExternosErro'
+              example:
+                timestamp: "2026-12-16T10:30:00-03:00"
+                status: 404
+                message: Nenhum documento foi gravado. Corrija os erros e envie de novo.
+                path: /api/v1/integracoes/mercado-livre/rotas/123456789/documentos-externos
+                documentos:
+                  - codigo: ROTA_EM_IMPORTACAO
+                    mensagem: >-
+                      A rota ainda não foi importada e há uma busca de rotas em andamento ou recém-concluída. Envie de
+                      novo em alguns minutos; se o erro continuar, confira o identificador da rota.
+        "422":
+          description: Envio recusado; nenhum documento foi gravado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentosExternosErro'
+              example:
+                timestamp: "2026-12-16T10:30:00-03:00"
+                status: 422
+                message: Nenhum documento foi gravado. Corrija os erros e envie de novo.
+                path: /api/v1/integracoes/mercado-livre/rotas/123456789/documentos-externos
+                documentos:
+                  - codigo: CIOT_OBRIGATORIO
+                    mensagem: O XML do MDF-e não traz o número do CIOT.
+                    chave: "26260707067114000106580010000001231000000010"
+                    posicao: 0
+      x-operation-name: receberDocumentosExternos
 components:
   schemas:
+    EnvioDocumentosExternosDto:
+      type: object
+      required:
+        - documentos
+      properties:
+        documentos:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/DocumentoExternoXmlDto'
+    DocumentoExternoXmlDto:
+      type: object
+      required:
+        - xml
+      properties:
+        xml:
+          type: string
+          format: byte
+          description: XML em UTF-8, codificado em Base64
+    ResultadoDocumentosExternosDto:
+      type: object
+      properties:
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoExternoRecebidoDto'
+        avisos:
+          type: array
+          description: Diferenças entre os CT-e do MDF-e e os da rota. Não impedem a gravação
+          items:
+            $ref: '#/components/schemas/AvisoDocumentoExternoDto'
+    DocumentoExternoRecebidoDto:
+      type: object
+      properties:
+        posicao:
+          type: integer
+          description: Posição do documento no envio, a partir de 0
+        chave:
+          type: string
+          description: Chave de acesso do MDF-e
+        tipo:
+          type: string
+          enum:
+            - CANCELAMENTO
+            - MDFE_AUTORIZADO
+            - ENCERRAMENTO
+        mdfeId:
+          type: string
+        jaRecebido:
+          type: boolean
+    AvisoDocumentoExternoDto:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum:
+            - CTE_DA_ROTA_FORA_DO_MANIFESTO
+            - CTE_DO_MANIFESTO_FORA_DA_ROTA
+        mensagem:
+          type: string
+        chave:
+          type: string
+          description: Chave de acesso do MDF-e
+        chavesCte:
+          type: array
+          items:
+            type: string
+    DocumentosExternosErro:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        status:
+          type: integer
+          example: 422
+        message:
+          type: string
+        path:
+          type: string
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErroDocumentoExterno'
+    ErroDocumentoExterno:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum:
+            - ROTA_NAO_IMPORTADA
+            - ROTA_EM_IMPORTACAO
+            - INTEGRACAO_INATIVA
+            - XML_INVALIDO
+            - ASSINATURA_INVALIDA
+            - NAO_AUTORIZADO
+            - EVENTO_NAO_SUPORTADO
+            - MODAL_INVALIDO
+            - EMITENTE_DIVERGENTE
+            - AMBIENTE_DIVERGENTE
+            - CIOT_OBRIGATORIO
+            - UF_FORA_DA_ROTA
+            - LINHA_JA_VINCULADA
+            - LINHA_INDISPONIVEL
+            - MDFE_DE_OUTRA_ROTA
+            - MDFE_DA_PLATAFORMA
+            - MDFE_CANCELADO
+            - NUMERO_JA_UTILIZADO
+            - NENHUM_CTE_DA_ROTA
+            - EVENTO_SEM_VINCULO
+            - ALTERACAO_CONCORRENTE
+        mensagem:
+          type: string
+        chave:
+          type: string
+          nullable: true
+        posicao:
+          type: integer
+          nullable: true
+          description: Posição do documento no envio, a partir de 0. Vazia quando o erro é do envio inteiro
     AsyncTransactionStatus:
       type: string
       enum:
