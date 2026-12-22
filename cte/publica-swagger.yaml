@@ -5011,6 +5011,14 @@ components:
         lacre:
           description: Número/identificação do lacre.
           type: string
+    LocalPrestacaoIntegracao:
+      description: "Local de início ou término da prestação. Substitui o município derivado dos envolvidos; CFOP e ICMS são calculados a partir dele."
+      type: object
+      properties:
+        codigoMunicipio:
+          description: "Código IBGE do município (7 dígitos). Nome e UF vêm da tabela de municípios."
+          type: string
+          example: "4107652"
     Localidade:
       type: object
       properties:
@@ -6009,13 +6017,19 @@ components:
         - ATIVADA
         - DESATIVADA
     SobrescritasIntegracao:
-      description: Campos de sobrescrita para tributação.
+      description: Campos de sobrescrita para tributação e local da prestação.
       type: object
       properties:
         icms:
           $ref: '#/components/schemas/IcmsIntegracao'
         cfop:
           type: string
+        localInicio:
+          description: "Local de início da prestação. Sem ele, vale o município do expedidor ou, sem expedidor, do remetente."
+          $ref: '#/components/schemas/LocalPrestacaoIntegracao'
+        localTermino:
+          description: "Local de término da prestação. Sem ele, vale o município do recebedor ou, sem recebedor, do destinatário."
+          $ref: '#/components/schemas/LocalPrestacaoIntegracao'
     StatusAverbacao:
       type: string
       enum:
