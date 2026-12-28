@@ -2923,6 +2923,8 @@ components:
           type: string
         eventos:
           $ref: '#/components/schemas/Eventos'
+        dadosCancelamento:
+          $ref: '#/components/schemas/DadosCancelamento'
       example:
         statusCte: AUTORIZADO
         dataAutorizacao: 2021-08-28T09:30:00-0300
@@ -3204,6 +3206,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CteXmlSeguroDetailDto'
+    DadosCancelamento:
+      type: object
+      description: "Dados do cancelamento. Presente só quando statusCte = CANCELADO."
+      properties:
+        dataCancelamento:
+          type: string
+          format: date-time
+          description: Data em que a SEFAZ registrou o evento de cancelamento.
+        protocoloCancelamento:
+          type: string
+          description: Protocolo do evento de cancelamento na SEFAZ (nProt do retEventoCTe).
+        justificativa:
+          type: string
+          description: Justificativa informada no cancelamento (xJust do evento).
     DadosCarga:
       type: object
       properties:
