@@ -3874,11 +3874,42 @@ components:
       type: object
       properties:
         chavesCte:
+          description: Chaves de acesso dos CT-e anteriores (documento eletrônico).
           type: array
           items:
             type: string
+        documentosPapel:
+          description: Documentos de transporte anteriores em papel. Informe chavesCte ou documentosPapel (ao menos um).
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoAnteriorPapelIntegracao'
         emissor:
           $ref: '#/components/schemas/EnvolvidoIntegracao'
+    DocumentoAnteriorPapelIntegracao:
+      description: Documento de transporte anterior em papel.
+      required:
+        - tipo
+        - serie
+        - numero
+        - dataEmissao
+      type: object
+      properties:
+        tipo:
+          description: Tipo do documento (00 a 12 ou 99). 10 = carta de porte internacional.
+          type: string
+          example: '10'
+        serie:
+          type: string
+          maxLength: 3
+          example: '000'
+        numero:
+          type: string
+          example: BR234038707
+        dataEmissao:
+          description: Data de emissão no formato AAAA-MM-DD.
+          type: string
+          format: date
+          example: '2025-12-18'
     DocumentosIntegracao:
       description: Documentos de origem vinculados à carga.
       type: object
